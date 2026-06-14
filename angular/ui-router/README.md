@@ -30,6 +30,48 @@ Key | Type | Mandatory | Description
 `element` | DOM element | No | Dom element to be used as container for the target offer content. This option excludes the usage of `selector` option. If both are specified, an error will be logged and applyOffer() execution will be cancelled.
 `selector` | String | No | CSS selector used to identify the HTML element that shall contain the offer content. If selector is not provided, it shall be assumed that the HTML element to be used is HTML HEAD, or document.documentElement, in case HTML HEAD is not present. This option excludes the usage of `element` option. If both are specified, an error will be logged and applyOffer() execution will be cancelled.
 
+## SPA Lifecycle
+
+This extension is designed for **one-time initialization**. Call `initStates` once during app startup. Do NOT call it inside state change handlers.
+
+### Timing
+
+```
+Transition created → $transitions.onCreate: add resolvable 'targetOfferData'
+                     (policy: EAGER/WAIT — blocks transition until offer is ready)
+                   → Transition succeeds → $transitions.onSuccess:
+                     transition.injector().get('targetOfferData') → applyOffer()
+```
+
+Each UI-Router transition has its own injector, so the offer data from one transition cannot leak into another. This makes the extension safe against rapid state switching.
+
+### Route Filtering
+
+The extension uses `routeService.isRouteAllowed(transition.to().url)` to check whether a state should trigger Target calls. Configure via `allowedRoutesFilter` / `disallowedRoutesFilter` in options.
+
+### Known Limitations
+
+- There is no `destroy()` / `teardown()` API. The `$transitions.onCreate` and `$transitions.onSuccess` hooks persist for the app's lifetime.
+- The `EAGER`/`WAIT` resolve policy blocks navigation until the offer is fetched. If `at.getOffer()` is slow, the user will perceive a delay before the state transition completes.
+
+### Anti-patterns
+
+```js
+// WRONG: re-initializing on every state change
+$transitions.onSuccess({}, function() {
+  adobe.target.ext.angular.initStates('myApp', opts);  // duplicate hooks!
+});
+
+// CORRECT: initialize once at startup
+adobe.target.ext.angular.initStates('myApp', opts);
+```
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+- Demo: [`demos/examples/angular/state_change_demo.html`](../../demos/examples/angular/state_change_demo.html)
+
 ## License
 
 Apache-2.0 © [Adobe Systems, Inc.](http://www.adobe.com)

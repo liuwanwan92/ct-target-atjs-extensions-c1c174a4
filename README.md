@@ -1,10 +1,40 @@
 # target-atjs-extensions
 Adobe Target extensions to at.js -- the new library for Adobe Target.  At the moment these are mostly for supporting Target in Single Page Application environments. 
 
-* [Wiki](https://github.com/Adobe-Marketing-Cloud/target-atjs-extensions/wiki): detailed information about at.js extensions, their implementations, examples and references to demo pages.
-* [Demos](http://adobe-marketing-cloud.github.io/target-atjs-extensions): demo page with links to various at.js implementations for regular websites as well as Single Page Application sites.
-* [Issues](https://github.com/Adobe-Marketing-Cloud/target-atjs-extensions/issues): place send feedback and questions through Github issues. We will respond as best we can.  Please note, these extensions are not supported by Adobe Client Care or Target Engineering. 
+## Documentation
 
-These extensions are provided free to developers as a starting point to integrate at.js with their Single Page Application. Extensions are not always updated for the latest at.js version.  Customization may be required to integrate successfully with your single page app.
+* [SPA Integration Guide](docs/SPA_INTEGRATION_GUIDE.md): practical guide for integrating extensions into Single Page Applications — covers routing, lifecycle, race conditions, and anti-patterns.
+* [Testing Guide](docs/TESTING_GUIDE.md): test architecture, mock patterns, and templates for adding new test scenarios.
 
-This repository is a work-in-progress.  Please check commits for version history.  These extensions are only to be used with an at.js deployment of the Adobe Target solution.
+## Extensions
+
+| Module | Framework | Entry Point |
+|--------|-----------|-------------|
+| [angular/ng-route](angular/ng-route/) | AngularJS + ngRoute | `initRoutes(app, opts)` |
+| [angular/ui-router](angular/ui-router/) | AngularJS + UI-Router | `initStates(app, opts)` |
+| [angular/directive](angular/directive/) | AngularJS (any routing) | `initDirective(app, opts)` |
+| [angular2/module](angular2/module/) | Angular 2+ | `TargetModule [mbox]` |
+| [react/component](react/component/) | React | `createTargetComponent(React, opts)` |
+| [remote-offers](remote-offers/) | Any | `getRemoteOffers([...])` |
+| [secure-offer](secure-offer/) | Any | `getSecureOffer(opts)` |
+
+## Demos
+
+Live demos are available at [GitHub Pages](http://adobe-marketing-cloud.github.io/target-atjs-extensions). Source files are in the [`demos/examples/`](demos/examples/) directory:
+
+| Demo | Description |
+|------|-------------|
+| [Route Change (ngRoute)](demos/examples/angular/route_change_demo.html) | Offer injection on ngRoute route change |
+| [State Change (UI-Router)](demos/examples/angular/state_change_demo.html) | Offer injection on UI-Router state change |
+| [Directive Auto-Inject](demos/examples/angular/directive_example.html) | Automatic mbox directive injection |
+| [Delayed Resolve](demos/examples/angular/route_change_delay_promise_resolve_demo/) | Manual route resolve pattern |
+| [Angular 2+ Directive](demos/examples/angular2/directive/) | `[mbox]` directive in Angular 2+ |
+| [React Component](demos/examples/react-component/) | `<Target>` component usage |
+
+## Issues
+
+Place send feedback and questions through [Github Issues](https://github.com/Adobe-Marketing-Cloud/target-atjs-extensions/issues). We will respond as best we can. Please note, these extensions are not supported by Adobe Client Care or Target Engineering.
+
+## License
+
+Apache-2.0 © [Adobe Systems, Inc.](http://www.adobe.com)

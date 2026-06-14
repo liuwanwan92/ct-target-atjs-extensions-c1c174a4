@@ -37,6 +37,63 @@ Key | Type | Mandatory | Description
 This may happen due to the DOM elements to be matched by the selector being unavailable at the moment of `$viewContentLoaded` hook execution.  
 A proper (flicker-less) fix for this may be provided in a future version.
 
+## SPA Lifecycle
+
+This extension is designed for **one-time initialization**. Call `initDirective` once during app startup.
+
+### Timing
+
+```
+$viewContentLoaded fires
+    → Check isMboxInjectionAllowed:
+        1. Route is allowed? (routeService)
+        2. mbox element not already in DOM? (#mboxId check)  ← prevents duplicates
+        3. Target selector element exists?
+    → $compile mbox directive onto target element
+    → pre-link: addClass('mboxDefault')  → element hidden
+    → post-link: getOfferPromise → applyOfferPromise
+    → finally: removeClass('mboxDefault') → element shown (success or failure)
+```
+
+### Duplicate Injection Prevention
+
+The directive includes a built-in guard (`isMboxInjectionAllowed`) that checks whether a DOM element with the mbox ID already exists. This prevents duplicate injections when `$viewContentLoaded` fires multiple times (e.g., on route changes where the target element persists across views).
+
+However, if the target element is **removed and re-added** (e.g., via `ng-if` or component unmount/remount), the guard will pass again and a new mbox directive will be compiled — triggering a fresh `getOffer` call. This is expected behavior.
+
+### Known Limitations
+
+- There is no `destroy()` / `teardown()` API.
+- If `$viewContentLoaded` fires before the target DOM element is rendered (common with lazy-loaded components), the injection will silently fail with no retry mechanism.
+- `appendToSelector: false` overwrites the target element's `id` attribute.
+
+### Failure Behavior
+
+On `getOffer` or `applyOffer` failure, the `.finally` block removes the `mboxDefault` class, making the element visible with its default content. The element will not remain hidden.
+
+### Anti-patterns
+
+```html
+<!-- WRONG: mixing directive auto-injection with getRemoteOffers on same element -->
+<div id="promo" mbox data-mboxname="myMbox"></div>
+<script>
+  adobe.target.ext.getRemoteOffers([{ url: '/promo.html', selector: '#promo' }]);
+</script>
+
+<!-- CORRECT: use one mechanism per element -->
+<div id="promo" mbox data-mboxname="myMbox"></div>
+<div id="remote-slot"></div>
+<script>
+  adobe.target.ext.getRemoteOffers([{ url: '/promo.html', selector: '#remote-slot' }]);
+</script>
+```
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+- Demo: [`demos/examples/angular/directive_example.html`](../../demos/examples/angular/directive_example.html)
+
 ## License
 
 Apache-2.0 © [Adobe Systems, Inc.](http://www.adobe.com)

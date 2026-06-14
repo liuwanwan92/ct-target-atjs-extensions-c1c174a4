@@ -91,6 +91,52 @@ To publish built package, login to NPM and then publish with:
 $ npm publish dist
 ```
 
+## SPA Lifecycle
+
+### Timing
+
+```
+Component with [mbox] created
+    → @Input setter fires: addMboxClass(el) → element hidden
+    → TargetService.getOffer(opts) → Promise
+    → TargetService.applyOffer(offer) → DOM updated
+    → removeMboxClass(el) → element shown
+    → On error: console.error + removeMboxClass → element shown with default content
+```
+
+### Re-triggering on Input Changes
+
+The `[mbox]` directive uses an `@Input` setter, which fires **every time the bound value changes**. If the parent component re-renders and passes a new options object, a fresh `getOffer → applyOffer` cycle is triggered. This is the primary mechanism for responding to route changes or dynamic mbox configurations.
+
+### Race Condition Warning
+
+**There is no request cancellation or deduplication.** If the `[mbox]` input changes rapidly (e.g., during quick route transitions), multiple `getOffer` calls will be in-flight simultaneously. The last one to complete will overwrite the DOM, which may be a stale result from an earlier navigation.
+
+To mitigate this, consider:
+1. Using a stable mbox name per route and Angular's route guards
+2. Debouncing changes to the `[mbox]` input in the parent component
+3. Checking if the element is still in the current route's view before applying the offer
+
+### Component Destroy
+
+There is no `ngOnDestroy` cleanup in the directive. If the host component is destroyed while `getOffer` is in-flight, the callback may attempt to manipulate a removed DOM element.
+
+### Recommendations
+
+```typescript
+// GOOD: stable reference prevents unnecessary re-triggers
+targetOpts = { mbox: 'page-mbox', timeout: 3000 };
+
+// BAD: creating a new object literal in template triggers on every change detection
+// <div [mbox]="{ mbox: 'page-mbox', timeout: 3000 }"> ← new object every render!
+```
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+- Demo: [`demos/examples/angular2/directive/`](../../demos/examples/angular2/directive/)
+
 ## License
 
 Apache-2.0 © [Adobe Systems Inc.](mailto:anischev@adobe.com)

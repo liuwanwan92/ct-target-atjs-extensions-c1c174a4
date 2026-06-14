@@ -44,6 +44,19 @@ Provider  | Description
 `options` |  options constant wrapper, providing defaults where customOptions are missing
 `routeUtil` | routing helper utils (e.g.: `routeUtil.isRouteAllowed()`)
 
+## Usage Notes
+
+`setupCommon` is typically **not called directly** by application developers. It is called internally by `initRoutes`, `initStates`, and `initDirective` as part of their initialization. You only need to call `setupCommon` directly if you are building a custom Angular extension that needs the `offerService`, `routeService`, and other common providers.
+
+### One-time Registration
+
+`setupCommon` creates the `target.angular.common` Angular module. Calling it more than once will attempt to re-register the module, which may cause errors. Ensure it is called exactly once during app startup.
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+
 ## License
 
 Apache-2.0 © [Adobe Systems, Inc.](http://www.adobe.com)

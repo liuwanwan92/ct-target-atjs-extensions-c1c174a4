@@ -30,6 +30,46 @@ Key | Type | Mandatory | Description
 `element` | DOM element | No | Dom element to be used as container for the target offer content. This option excludes the usage of `selector` option. If both are specified, an error will be logged and applyOffer() execution will be cancelled.
 `selector` | String | No | CSS selector used to identify the HTML element that shall contain the offer content. If selector is not provided, it shall be assumed that the HTML element to be used is HTML HEAD, or document.documentElement, in case HTML HEAD is not present. This option excludes the usage of `element` option. If both are specified, an error will be logged and applyOffer() execution will be cancelled.
 
+## SPA Lifecycle
+
+This extension is designed for **one-time initialization**. Call `initRoutes` once during app startup (typically in a `<script>` tag or `app.run` block). Do NOT call it inside route change handlers.
+
+### Timing
+
+```
+Route change start → resolve phase: getOfferPromise() fetches offer
+                   → View loads → $viewContentLoaded: applyOfferPromise() applies offer
+```
+
+The offer data is bound to `$route.current.locals.offerData`, ensuring that `$viewContentLoaded` always applies the offer belonging to the **current** route — not a stale one from a previous navigation. This makes the extension safe against rapid route switching.
+
+### Route Filtering
+
+Use `allowedRoutesFilter` and `disallowedRoutesFilter` in options to control which routes trigger Target calls. Both filters match against the route path string (e.g., `/blog`, `/products`).
+
+### Known Limitations
+
+- There is no `destroy()` / `teardown()` API. The `$rootScope.$on('$viewContentLoaded', ...)` listener persists for the app's lifetime.
+- The underlying `at.getOffer()` call is not cancelled if the user navigates away before it completes. The resolve pattern prevents stale offers from being applied, but the network request still completes.
+
+### Anti-patterns
+
+```js
+// WRONG: re-initializing on every route change
+$rootScope.$on('$routeChangeSuccess', function() {
+  adobe.target.ext.angular.initRoutes('myApp', opts);  // creates duplicate listeners!
+});
+
+// CORRECT: initialize once at startup
+adobe.target.ext.angular.initRoutes('myApp', opts);
+```
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+- Demo: [`demos/examples/angular/route_change_demo.html`](../../demos/examples/angular/route_change_demo.html)
+
 ## License
 
 Apache-2.0 © [Adobe Systems, Inc.](http://www.adobe.com)

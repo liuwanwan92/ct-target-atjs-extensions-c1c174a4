@@ -43,6 +43,67 @@ Key | Type | Mandatory | Description
 * React Component state updating is disabled (once Target has updated component, app can’t update component)
 * `params` attributes can be set as follows: `<Target data-mbox="myMbox" data-param1="value1" data-param2="value2" data-timeout="3000"/>`
 
+## SPA Lifecycle
+
+### Timing
+
+```
+render() → returns <div class="mboxDefault"> (hidden)
+componentDidMount() → reads data-* attributes → getOffers()
+    → at.getOffer() → success: at.applyOffer(), remove mboxDefault class (shown)
+                    → error: remove mboxDefault class (shown with default content)
+```
+
+### Re-fetching on Props Change
+
+`componentWillReceiveProps` checks whether `data-mbox`, `data-timeout`, or `data-*` params have changed (using `lodash.isEqual` for deep comparison). If any option changed, a new `getOffer` call is triggered. If options are unchanged, no re-fetch occurs.
+
+### `shouldComponentUpdate` Returns `false`
+
+Once Target updates the DOM inside the component, React will **never re-render** it. This is intentional — it prevents React's virtual DOM diff from overwriting the personalized content applied by `at.applyOffer()`. This means:
+
+- Changing `children` props after mount will have no visible effect
+- The component's DOM is effectively "owned" by Target after `applyOffer`
+
+### Component Unmount / Remount
+
+**There is no `componentWillUnmount` cleanup.** If the component is unmounted while `getOffer` is in-flight, the success/error callback will still execute and attempt to manipulate a DOM node that React has already removed. This may cause errors or have no visible effect.
+
+**When components remount** (e.g., tab switching, conditional rendering), a full new lifecycle runs: `render` → `componentDidMount` → `getOffers`. This is expected but may cause unnecessary network requests if the component is frequently toggled.
+
+### Recommendations for Repeated Mount/Unmount
+
+```jsx
+// Prefer keeping component in DOM with CSS visibility over conditional rendering:
+
+// BAD: triggers full lifecycle on every toggle
+{isVisible && <Target data-mbox="myMbox">default</Target>}
+
+// BETTER: component stays mounted, avoids re-fetching
+<div style={{ display: isVisible ? 'block' : 'none' }}>
+  <Target data-mbox="myMbox">default</Target>
+</div>
+```
+
+### Anti-patterns
+
+```jsx
+// WRONG: using the same mbox name for different components simultaneously
+<Target data-mbox="shared-mbox">Content A</Target>
+<Target data-mbox="shared-mbox">Content B</Target>
+// Click tracking will be ambiguous; offers may conflict
+
+// CORRECT: unique mbox names per placement
+<Target data-mbox="sidebar-mbox">Content A</Target>
+<Target data-mbox="hero-mbox">Content B</Target>
+```
+
+## Related Documentation
+
+- [SPA Integration Guide](../../docs/SPA_INTEGRATION_GUIDE.md) — full guide covering all frameworks
+- [Testing Guide](../../docs/TESTING_GUIDE.md) — test patterns and templates
+- Demo: [`demos/examples/react-component/`](../../demos/examples/react-component/)
+
 ## License
 
 Apache-2.0 [Adobe Systems, Inc.](http://www.adobe.com)
